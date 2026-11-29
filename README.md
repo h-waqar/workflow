@@ -171,6 +171,20 @@ flowchart LR
 | MCP configs containing local keys | **NEVER** | Optional (`--include-mcp`) | **NEVER** |
 | Provider OAuth sessions (`~/.t3/userdata/secrets/`, `auth.json`) | **NEVER** | Excluded (re-login cleanly on new OS) | **NEVER** |
 
+### 6. Git Branching, Worktrees & Clean History Policy
+
+Every repo using this workflow enforces `defaultThreadEnvMode: "worktree"` (via `t3.json`) and **never commits directly to `main`**:
+
+| Prefix | When to Use | Example Branch / Worktree | Commit Style |
+| :--- | :--- | :--- | :--- |
+| **`feat/`** | New features, pages, or skills | `feat/KAN-14-pricing-calculator` | `feat: add pricing calculator` |
+| **`fix/`** | Bug fixes & Sentry remediations | `fix/KAN-22-null-checkout-guard` | `fix: guard empty checkout payload` |
+| **`docs/`** | README, playbooks, architecture docs | `docs/figma-mcp-setup` | `docs: document Figma MCP bridge` |
+| **`chore/`** | Tooling, scripts, dependencies, CI | `chore/update-installer-checks` | `chore: add Jira auth check to doctor` |
+| **`refactor/`** | Internal cleanup without behavior change | `refactor/extract-lead-scorer` | `refactor: simplify lead scoring pipeline` |
+
+Merge PRs with **squash-merge + branch deletion** (`gh pr merge --squash --delete-branch`) so `main` maintains a clean, linear commit history.
+
 ---
 
 ## Repository Structure

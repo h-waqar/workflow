@@ -15,7 +15,9 @@ Use this workflow to connect Jira tickets cleanly to T3 Code worktrees and GitHu
 Use the first available integration:
 1. **Atlassian CLI (`acli`):**
    ```bash
-   acli jira workitem view WEB-123
+   acli jira auth status
+   acli jira project list --limit 10
+   acli jira workitem view KAN-12
    ```
 2. **Jira MCP (if enabled in current provider):** Fetch the issue summary, description, acceptance criteria, comments, and linked issues.
 3. **Jira REST API fallback (if `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` are set):**
