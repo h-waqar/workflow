@@ -95,7 +95,7 @@ done
 echo ""
 echo "=== 3. Figma MCP Configuration ==="
 if grep -q 'mcp\.figma\.com' "$HOME/.config/opencode/opencode.json" 2>/dev/null; then
-  oc_status="$(opencode mcp list 2>/dev/null | grep -i figma | head -n 1 || true)"
+  oc_status="$( (cd "$REPO_DIR" && opencode mcp list 2>/dev/null) | grep -i figma | head -n 1 || true )"
   if [[ "$oc_status" == *"connected"* ]]; then
     ok "OpenCode: $oc_status (also used by Antigravity via T3 delegation)"
   else
@@ -169,4 +169,27 @@ if acli jira auth status >/dev/null 2>&1; then
   ok "Jira auth (acli): authenticated"
 else
   warn "Jira auth (acli): run 'acli jira auth login --web'"
+fi
+
+echo ""
+echo "=== 6. LocalDev LAN *.local Domains (Optional) ==="
+if [[ -L "$HOME/.local/bin/localdev" ]] && systemctl --user is-active localdev.service >/dev/null 2>&1; then
+  ok "localdev.service (user): active"
+  if systemctl is-active caddy.service >/dev/null 2>&1; then
+    ok "caddy.service (:80): active"
+  else
+    warn "caddy.service is not active (run ./scripts/setup-localdev.sh)"
+  fi
+  if systemctl is-active avahi-daemon.service >/dev/null 2>&1; then
+    ok "avahi-daemon (mDNS): active"
+  else
+    warn "avahi-daemon is not active"
+  fi
+  if curl -fsS http://127.0.0.1/__localdev/health >/dev/null 2>&1; then
+    ok "Caddy -> localdev health check: http://127.0.0.1/__localdev/health"
+  else
+    warn "Caddy -> localdev health check failed"
+  fi
+else
+  info "localdev LAN *.local router not enabled yet (install with: ./scripts/setup-localdev.sh)"
 fi

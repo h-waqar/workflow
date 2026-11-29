@@ -1,0 +1,128 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# localdev CLI — manage automatic ~/Projects/*.local LAN domains & auto-wake servers.
+
+DATA_DIR="${LOCALDEV_DATA_DIR:-$HOME/.local/share/localdev}"
+ALIASES_FILE="$DATA_DIR/aliases.json"
+API_BASE="http://127.0.0.1:${LOCALDEV_PROXY_PORT:-4080}"
+
+mkdir -p "$DATA_DIR"
+[[ -f "$ALIASES_FILE" ]] || printf '{}\n' > "$ALIASES_FILE"
+
+usage() {
+  cat <<'EOF'
+Usage: localdev <command> [args]
+
+Commands:
+  list                              List all *.local projects, status, ports, and URLs
+  status                            Show daemon, Caddy, Avahi, LAN IP, and dashboard URL
+  link <name>.local <dir|port>      Add a custom alias for an existing folder or external port
+  unlink <name>.local               Remove a custom alias
+  stop <name>.local                 Stop a running auto-woken dev server
+  logs <name>.local                 Show recent dev server logs for a project
+  reload                            Rescan ~/Projects and refresh mDNS records now
+  restart                           Restart the localdev user service
+EOF
+}
+
+cmd="${1:-list}"
+shift || true
+
+case "$cmd" in
+  list)
+    json="$(curl -fsS "$API_BASE/__localdev/health")" || { echo "localdev daemon is not running (try: systemctl --user status localdev.service)" >&2; exit 1; }
+    printf 'LAN IP: %s  |  Dashboard: http://%s.local  (or http://%s)\n\n' \
+      "$(printf '%s' "$json" | jq -r '.lanIp')" \
+      "$(printf '%s' "$json" | jq -r '.hostname')" \
+      "$(printf '%s' "$json" | jq -r '.lanIp')"
+    printf '%-28s %-14s %-7s %-6s %s\n' "DOMAIN" "STATE" "PORT" "MDNS" "PATH"
+    printf '%-28s %-14s %-7s %-6s %s\n' "----------------------------" "--------------" "-------" "------" "----"
+    printf '%s' "$json" | jq -r '.routes[] | [
+      ("http://" + .domain),
+      (if .kind == "static" then "static" elif .kind == "empty" then "empty" elif .kind == "external" then "external" elif .running then "running" else "auto-wake" end),
+      (.port | tostring),
+      (if .avahiPublished then "ok" else "off" end),
+      (.dir // "-")
+    ] | @tsv' | while IFS=$'\t' read -r url state port mdns dir; do
+      printf '%-28s %-14s %-7s %-6s %s\n' "$url" "$state" "$port" "$mdns" "$dir"
+    done
+    ;;
+  status)
+    echo "=== Services ==="
+    printf '  localdev.service (user): %s\n' "$(systemctl --user is-active localdev.service 2>/dev/null || echo inactive)"
+    printf '  caddy.service (system) : %s\n' "$(systemctl is-active caddy.service 2>/dev/null || echo inactive)"
+    printf '  avahi-daemon (system)  : %s\n' "$(systemctl is-active avahi-daemon.service 2>/dev/null || echo inactive)"
+    echo ""
+    if curl -fsS "$API_BASE/__localdev/health" >/dev/null 2>&1; then
+      "$0" list
+    else
+      echo "Daemon health endpoint ($API_BASE/__localdev/health) is unreachable."
+    fi
+    ;;
+  link)
+    domain="${1:-}"
+    target="${2:-}"
+    if [[ -z "$domain" || -z "$target" ]]; then
+      echo "Usage: localdev link <name>.local <project-dir|port>" >&2
+      exit 1
+    fi
+    [[ "$domain" == *.local ]] || domain="${domain}.local"
+    domain="${domain,,}"
+    tmp="$(mktemp)"
+    if [[ "$target" =~ ^[0-9]+$ ]]; then
+      jq --arg d "$domain" --argjson p "$target" '.[$d] = {port: $p, external: true}' "$ALIASES_FILE" > "$tmp"
+    else
+      abs="$(readlink -f "$target")"
+      [[ -d "$abs" ]] || { echo "Error: directory not found: $target" >&2; rm -f "$tmp"; exit 1; }
+      jq --arg d "$domain" --arg dir "$abs" '.[$d] = {dir: $dir}' "$ALIASES_FILE" > "$tmp"
+    fi
+    mv "$tmp" "$ALIASES_FILE"
+    curl -fsS -X POST "$API_BASE/__localdev/reload" >/dev/null 2>&1 || true
+    echo "Linked http://$domain -> $target"
+    ;;
+  unlink)
+    domain="${1:-}"
+    if [[ -z "$domain" ]]; then
+      echo "Usage: localdev unlink <name>.local" >&2
+      exit 1
+    fi
+    [[ "$domain" == *.local ]] || domain="${domain}.local"
+    domain="${domain,,}"
+    tmp="$(mktemp)"
+    jq --arg d "$domain" 'del(.[$d])' "$ALIASES_FILE" > "$tmp"
+    mv "$tmp" "$ALIASES_FILE"
+    curl -fsS -X POST "$API_BASE/__localdev/reload" >/dev/null 2>&1 || true
+    echo "Unlinked $domain"
+    ;;
+  stop)
+    domain="${1:-}"
+    [[ -n "$domain" ]] || { echo "Usage: localdev stop <name>.local" >&2; exit 1; }
+    [[ "$domain" == *.local ]] || domain="${domain}.local"
+    curl -fsS -X POST "$API_BASE/__localdev/stop?domain=${domain,,}"
+    echo ""
+    ;;
+  logs)
+    domain="${1:-}"
+    [[ -n "$domain" ]] || { echo "Usage: localdev logs <name>.local" >&2; exit 1; }
+    [[ "$domain" == *.local ]] || domain="${domain}.local"
+    curl -fsS "$API_BASE/__localdev/logs?domain=${domain,,}"
+    ;;
+  reload)
+    curl -fsS -X POST "$API_BASE/__localdev/reload"
+    echo ""
+    ;;
+  restart)
+    systemctl --user restart localdev.service
+    sleep 1
+    "$0" status
+    ;;
+  -h|--help|help)
+    usage
+    ;;
+  *)
+    echo "Unknown command: $cmd" >&2
+    usage
+    exit 1
+    ;;
+esac
