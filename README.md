@@ -1,6 +1,6 @@
 # T3 Code Provider-Agnostic AI Workflow
 
-A **portable, single-source-of-truth workflow repository** for building high-craft web applications (Next.js, Tailwind CSS v4, shadcn/ui, Motion), integrating **GitHub, Sentry, and Jira**, and running **freelance sales / cold-outreach ops**—designed to work identically across **Antigravity**, **Claude Code**, **Codex**, and **OpenCode** inside **[T3 Code](https://github.com/pingdotgg/t3code)**.
+A **portable, single-source-of-truth workflow repository** for designing in **Figma first** (`https://mcp.figma.com/mcp`), building high-craft web applications (Next.js / Astro, Tailwind CSS v4, shadcn/ui, Motion), integrating **GitHub, Sentry, and Jira**, and running **freelance sales / cold-outreach ops**—designed to work identically across **Antigravity**, **Claude Code**, **Codex**, and **OpenCode** inside **[T3 Code](https://github.com/pingdotgg/t3code)**.
 
 Inspired by Theo Browne's (`t3.gg`) parallel worktree + `SKILL.md` (`t3dotgg/tstack`) workflow, generalized so **you can hand this GitHub URL to any AI agent on a fresh machine and recreate the entire setup in minutes**.
 
@@ -52,20 +52,26 @@ flowchart LR
 ```
 
 ### 2. Provider-Agnostic Global Architecture
-You maintain **one folder** (`~/Projects/workflow`). `./scripts/install.sh` symlinks every skill and global rule into all four agent harnesses without touching unrelated or OS-bundled skills (e.g., Omarchy skills).
+You maintain **one folder** (`~/Projects/workflow`). `./scripts/install.sh` **auto-detects installed providers** (cleanly skipping uninstalled ones unless `--all-providers` is passed) and symlinks all 9 workflow skills, any installed community skills from `~/.agents/skills/` (`shadcn`, `impeccable`, `migrate-radix-to-base`), and global rules without touching unrelated or OS-bundled skills (e.g., Omarchy skills).
 
 ```mermaid
 flowchart TD
   Repo["~/Projects/workflow (Single Source of Truth)"]
-  Repo --> Skills["skills/*/SKILL.md"]
+  Comm["~/.agents/skills (Community: shadcn, impeccable)"]
+  Repo --> Skills["skills/*/SKILL.md (9 Workflow Skills)"]
   Repo --> Rules["rules/GLOBAL_RULES.md"]
   Repo --> Templates["templates/ (t3.json, AGENTS.md, freelance-ops)"]
-  Repo --> MCP["mcp/ (Optional Hybrid Templates)"]
+  Repo --> MCP["mcp/ (Figma + Optional Sentry/Jira/GitHub MCPs)"]
 
   Skills --> AG["Antigravity (~/.gemini/config/skills -> T3 Profile)"]
   Skills --> CC["Claude Code (~/.claude/skills)"]
   Skills --> CX["Codex (~/.codex/skills)"]
   Skills --> OC["OpenCode (~/.config/opencode/skills)"]
+
+  Comm --> AG
+  Comm --> CC
+  Comm --> CX
+  Comm --> OC
 
   Rules --> AGR["~/.gemini/config/GEMINI.md"]
   Rules --> CCR["~/.claude/CLAUDE.md"]
@@ -147,12 +153,13 @@ flowchart LR
 
 | Layer | Default Choice | Why |
 | :--- | :--- | :--- |
-| **Framework** | Next.js (App Router) + TypeScript (`strict`) | Full-stack type safety + ecosystem standard for client work & SaaS. |
+| **Design Gate** | Figma AI + Official Figma MCP (`https://mcp.figma.com/mcp`) | Design & approve frames/tokens in Figma before writing UI code (`figma-design-first`). |
+| **Framework** | Next.js (App Router) or Astro + TypeScript (`strict`) | Full-stack type safety + ultra-fast client demo sites. |
 | **Styling** | Tailwind CSS v4 (`@theme` semantic tokens) | Inline utility speed for agents with strict design token discipline. |
 | **Primitives** | `shadcn/ui` (Radix / Base UI) + `lucide-react` | Accessible, owned in-repo components—no black-box UI overrides. |
 | **Motion** | `motion/react` (formerly Framer Motion) | Purposeful, restrained micro-interactions (`150–250ms`, reduced-motion safe). |
-| **Built-in Taste Skill** | `skills/frontend-design-taste` | Works immediately across all 4 providers with zero extra installs. |
-| **Optional Community Skills** | `shadcn-ui/ui`, `anthropics/skills/frontend-design`, `pbakaus/impeccable` | Installed globally with `./scripts/install.sh --with-community-skills`. |
+| **Built-in Taste Skills** | `skills/figma-design-first` + `skills/frontend-design-taste` | Works immediately across all active providers with zero extra installs. |
+| **Community Skills** | `shadcn-ui/ui`, `anthropics/skills/frontend-design`, `pbakaus/impeccable` | Installed via `./scripts/install.sh --with-community-skills` and propagated to all active providers. |
 
 ### 5. Data Privacy, Export & OS-Reinstall Matrix
 
@@ -190,16 +197,16 @@ workflow/
 │   ├── t3.json                        # Drop-in T3 Code worktree + lifecycle script config
 │   ├── freelance-ops/                 # Clean starter kit for a private freelance-ops workspace
 │   └── workflows/                     # Example T3 Code durable workflow (~/.t3/workflows/)
-├── mcp/                               # Optional Sentry, Jira, GitHub MCP templates for all 4 providers
+├── mcp/                               # Figma + optional Sentry, Jira, GitHub MCP templates for all 4 providers
 ├── docs/
-│   ├── architecture.md                # Deep dive: Theo's workflow + T3 Code + multi-provider sync
-│   ├── frontend-taste-guide.md        # Frontend craft, typography, Motion & anti-slop handbook
+│   ├── architecture.md                # Deep dive: Theo's workflow + Figma-first + multi-provider sync
+│   ├── frontend-taste-guide.md        # Figma-first + frontend craft, typography, Motion & anti-slop handbook
 │   ├── sales-outreach-playbook.md     # Freelance cold email, cold call, and CRM playbook
 │   └── backup-and-restore.md          # Complete OS-reinstall export & restore guide
 └── scripts/
-    ├── install.sh                     # Global multi-provider symlink installer (+ optional community skills)
+    ├── install.sh                     # Smart multi-provider installer (auto-detects providers + propagates community skills)
     ├── uninstall.sh                   # Safely removes only symlinks owned by this repo
-    ├── doctor.sh                      # Verifies symlinks, T3 Code setup, and external CLIs
+    ├── doctor.sh                      # Verifies workflow & community symlinks, T3 Code setup, and external CLIs
     ├── export-data.sh                 # Creates GPG-encrypted backup (.tar.gz.gpg) of settings & private data
     ├── restore-data.sh                # Safely restores GPG-encrypted backup with pre-restore safety copy
     └── sync-private-data.sh           # Syncs non-secret personal config & CRM data to a private Git repo

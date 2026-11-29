@@ -72,7 +72,8 @@ cd ~/Projects/workflow
 
 ### Pull Personal State on Another Machine
 ```bash
-git clone <YOUR_PRIVATE_WORKFLOW_DATA_URL> ~/Projects/workflow-data
+# Replace with your own private companion repo URL if you forked this workflow
+git clone git@github.com:h-waqar/workflow-data.git ~/Projects/workflow-data
 cd ~/Projects/workflow
 ./scripts/sync-private-data.sh pull --repo ~/Projects/workflow-data
 ./scripts/install.sh
@@ -93,5 +94,6 @@ To prevent leaking long-lived session tokens across machines, the following are 
 After restoring on a fresh OS:
 1. Sign into **T3 Code** providers (Antigravity, Claude Code, Codex, OpenCode).
 2. Run `gh auth login` (GitHub CLI).
-3. Set `SENTRY_AUTH_TOKEN` / `sentry-cli login` and `acli` (if using Sentry/Jira CLI).
-4. Re-download your local T3 Code voice model (**Settings → Voice → Local Machine → Parakeet Unified English 0.6B**).
+3. Authenticate **Figma MCP** (`https://mcp.figma.com/mcp`) via browser OAuth in your chosen provider(s) (see `mcp/README.md`).
+4. Set `SENTRY_AUTH_TOKEN` / `sentry-cli login` and `acli` (if using Sentry/Jira CLI).
+5. Re-download your local T3 Code voice model (**Settings → Voice → Local Machine → Parakeet Unified English 0.6B**).

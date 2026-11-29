@@ -23,6 +23,7 @@ pnpm build
 - Never install duplicate UI component libraries when a `shadcn/ui` primitive already exists.
 
 ## Frontend Design Direction
+- **Figma Design-First Gate:** For new pages, client demos, or major UI redesigns, create/verify the layout in Figma (`figma-design-first` + Figma MCP `https://mcp.figma.com/mcp`) and get explicit approval before writing UI code.
 - **Aesthetic:** `[e.g., Editorial Minimalist / Crisp Technical SaaS / Warm Tactile Studio]`
 - **Typography:** Display `[e.g., Geist / Plus Jakarta Sans / Instrument Serif]`, Body `[e.g., Geist / Satoshi]`, Mono `[JetBrains Mono]`
 - **Color System:** Neutral background/surface tokens + 1 primary brand accent `[#HEX]`. Avoid unrequested rainbow gradients or glassmorphism clutter.
