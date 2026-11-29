@@ -1,0 +1,16 @@
+[Unit]
+Description=LocalDev LAN *.local mDNS & Auto-Wake Proxy Daemon
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=__NODE_BIN__ __DAEMON_PATH__
+Restart=on-failure
+RestartSec=2
+Environment=LOCALDEV_PROJECTS_DIR=__PROJECTS_DIR__
+Environment=LOCALDEV_PROXY_PORT=4080
+Environment=LOCALDEV_IDLE_MINUTES=30
+Environment=PATH=__RUNTIME_PATH__
+
+[Install]
+WantedBy=default.target

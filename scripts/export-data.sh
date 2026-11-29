@@ -84,6 +84,8 @@ copy_home_rel ".codex/config.toml"
 copy_home_rel ".config/opencode/opencode.json"
 copy_home_rel ".config/opencode/cli.json"
 copy_home_rel ".gemini/config/config.json"
+copy_home_rel ".local/share/localdev/aliases.json"
+copy_home_rel ".local/share/localdev/state.json"
 
 if [[ "$INCLUDE_MCP" -eq 1 ]]; then
   copy_home_rel ".gemini/config/mcp_config.json"

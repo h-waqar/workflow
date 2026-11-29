@@ -58,6 +58,8 @@ NON_SECRET_FILES=(
   ".codex/config.toml"
   ".config/opencode/opencode.json"
   ".gemini/config/config.json"
+  ".local/share/localdev/aliases.json"
+  ".local/share/localdev/state.json"
 )
 
 if [[ "$MODE" == "push" ]]; then

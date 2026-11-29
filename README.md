@@ -22,8 +22,8 @@ anything that needs my login or API token.
 git clone https://github.com/h-waqar/workflow ~/Projects/workflow
 cd ~/Projects/workflow
 ./scripts/install.sh --full                 # One-shot: skills + community UI skills + Figma MCP + sentry-cli + acli across all installed providers
-# (Or run ./scripts/install.sh for skills & rules only; add --all-providers to pre-link uninstalled providers too)
-./scripts/doctor.sh                         # Verify symlinks, Figma MCP, T3 Code config, and CLIs
+./scripts/setup-localdev.sh                 # Optional (Linux): auto ~/Projects/*.local LAN domains + on-demand auto-wake (Caddy + Avahi)
+./scripts/doctor.sh                         # Verify symlinks, Figma MCP, T3 Code config, CLIs, and localdev
 ```
 
 ---
@@ -214,10 +214,14 @@ workflow/
 ├── docs/
 │   ├── architecture.md                # Deep dive: Theo's workflow + Figma-first + multi-provider sync
 │   ├── frontend-taste-guide.md        # Figma-first + frontend craft, typography, Motion & anti-slop handbook
+│   ├── local-lan-domains.md           # Automatic ~/Projects/*.local LAN domains & on-demand auto-wake guide
 │   ├── sales-outreach-playbook.md     # Freelance cold email, cold call, and CRM playbook
 │   └── backup-and-restore.md          # Complete OS-reinstall export & restore guide
+├── tools/
+│   └── localdev/                      # Zero-dependency Node mDNS + on-demand auto-wake proxy, CLI & Caddy/systemd templates
 └── scripts/
     ├── install.sh                     # Smart multi-provider installer (auto-detects providers + propagates community skills)
+    ├── setup-localdev.sh              # One-command Linux installer for Caddy + Avahi + UFW + localdev.service
     ├── uninstall.sh                   # Safely removes only symlinks owned by this repo
     ├── doctor.sh                      # Verifies workflow & community symlinks, T3 Code setup, and external CLIs
     ├── export-data.sh                 # Creates GPG-encrypted backup (.tar.gz.gpg) of settings & private data
@@ -231,5 +235,6 @@ workflow/
 - **[Agent Bootstrap Playbook (`BOOTSTRAP.md`)](./BOOTSTRAP.md)** — Exact checklist any AI agent follows to recreate this environment from scratch.
 - **[Architecture & Theo's Workflow (`docs/architecture.md`)](./docs/architecture.md)** — How worktrees, skills, slash commands, `t3.json`, and durable workflows fit together.
 - **[Frontend Taste Guide (`docs/frontend-taste-guide.md`)](./docs/frontend-taste-guide.md)** — Avoiding AI slop with Next.js, Tailwind v4, shadcn/ui, Motion, and visual browser QA.
+- **[Automatic LAN `*.local` Domains (`docs/local-lan-domains.md`)](./docs/local-lan-domains.md)** — Turn any `~/Projects/abc.local` folder into a zero-config LAN URL (`http://abc.local`) with on-demand dev server auto-wake.
 - **[Sales & Cold Outreach Playbook (`docs/sales-outreach-playbook.md`)](./docs/sales-outreach-playbook.md)** — Running personal freelance prospecting, cold calling, and CRM hygiene inside T3 Code.
 - **[Backup, Export & OS Reinstall Guide (`docs/backup-and-restore.md`)](./docs/backup-and-restore.md)** — Exporting and restoring your complete T3 Code + personal data setup safely.

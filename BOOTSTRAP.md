@@ -15,6 +15,10 @@ Ensure this repository (`https://github.com/h-waqar/workflow`) is cloned at `~/P
    ```bash
    ./scripts/install.sh --full
    ```
+3. Set up automatic LAN `*.local` domains + on-demand auto-wake (`~/Projects/abc.local` → `http://abc.local` reachable on any LAN device; requires sudo once for Caddy + LAN-only UFW rules):
+   ```bash
+   ./scripts/setup-localdev.sh
+   ```
 
 ## Step 3: Restore Personal Data (If Migrating / Reinstalling OS)
 Ask the user if they have either:
