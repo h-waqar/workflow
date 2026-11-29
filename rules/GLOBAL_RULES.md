@@ -3,7 +3,9 @@
 These global guidelines apply across **Antigravity**, **Claude Code**, **Codex**, and **OpenCode** inside **T3 Code**. Project-level `AGENTS.md` / `CLAUDE.md` / `GEMINI.md` files take precedence for repository-specific details.
 
 ## 1. Core Engineering Workflow (Theo / T3 Code Style)
-- **Worktree Discipline:** Keep each task scoped to a single branch/worktree. Never mix unrelated refactors into a bugfix or feature PR.
+- **Worktree & Branch Discipline (Never Push Directly to `main`):** Every task runs in its own isolated Git worktree and semantic branch—never commit or push directly to `main`/`master` on established repos.
+  - Use semantic branch prefixes: `feat/<slug>`, `fix/<slug>`, `docs/<slug>`, `chore/<slug>`, `refactor/<slug>` (include Jira key when applicable, e.g. `feat/KAN-12-hero-redesign`).
+- **Clean Git History:** Use clear, atomic **Conventional Commits** (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`), open a GitHub PR, and prefer **squash-merge + delete branch** so `main` stays linear and readable.
 - **Plan Before Large Edits:** For changes spanning 3+ files or architectural decisions, present a concise plan first or wait for approval when in Plan mode.
 - **Verify Everything:** Never declare a task done without running the project's actual checks (typecheck, lint, build, tests). If a check cannot run, explicitly state why.
 - **Concise, High-Signal PRs:** Explain the *problem*, *root cause*, and *verification performed*—not a bloated file-by-file inventory.

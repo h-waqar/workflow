@@ -24,9 +24,11 @@ Follow this deterministic delivery pipeline for feature tickets and bugfixes.
 - If the task touches >2 files or has non-obvious UX/architectural choices, write a concise 3–6 bullet plan (files to touch, approach, verification strategy) before editing.
 - For new UI pages, redesigns, or major visual work, run the `figma-design-first` approval gate first, then load `frontend-design-taste` before writing markup/CSS.
 
-## Step 3: Implement Cleanly
+## Step 3: Isolate Branch & Implement Cleanly
+- **Never commit directly to `main`/`master`.** Confirm you are in a dedicated worktree/branch with a semantic prefix: `feat/`, `fix/`, `docs/`, `chore/`, or `refactor/` (e.g., `feat/KAN-42-hero-redesign` or `fix/sentry-null-guard`). If still on `main`, create the semantic branch before committing.
 - Keep edits tightly scoped to the ticket—do not mix unrelated formatting or refactors.
 - For bugfixes, add or update a regression test that fails before the fix and passes after whenever a test runner exists.
+- Write clean **Conventional Commits** (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`).
 
 ## Step 4: Prove It Works (Hard Gate)
 Run the repo's verification commands (e.g., typecheck, lint, unit/integration tests, build):
@@ -45,4 +47,4 @@ Before opening a PR, inspect `git diff`:
    - **Title:** Clear, imperative, prefixed with ticket key if applicable (e.g., `WEB-142: Fix checkout tax rounding`).
    - **Body:** Problem / Root Cause, What Changed (brief), Verification Performed, Linked Jira/Sentry references.
 3. Monitor CI checks. If CI fails on a legitimate issue, fix and push.
-4. **Stop before merging** unless `"full send"` was explicitly instructed.
+4. **Stop before merging** unless `"full send"` was explicitly instructed. When merging, keep `main` linear and clean with squash-merge and branch cleanup (`gh pr merge --squash --delete-branch`).

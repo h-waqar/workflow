@@ -30,7 +30,9 @@ pnpm build
 - **Density:** `[Spacious marketing / Balanced app / Dense dashboard]`
 - **QA Gate:** Verify desktop (`1440px`) and mobile (`390px`), keyboard focus rings, dark/light contrast (WCAG AA), and empty/loading/error states.
 
-## Git, Jira & Sentry Workflow
-- Branch format: `feat/PROJ-123-short-slug` or `fix/PROJ-123-short-slug`.
+## Git, Branching, Worktrees, Jira & Sentry Workflow
+- **Never push directly to `main`.** Always work in an isolated T3 Code worktree on a semantic branch:
+  - `feat/<key>-<slug>` | `fix/<key>-<slug>` | `docs/<slug>` | `chore/<slug>` | `refactor/<slug>`
+- Use Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`), open a PR, and squash-merge (`--squash --delete-branch`) to keep `main` history linear and clean.
 - Reference Jira keys (`PROJ-123`) and Sentry issue IDs in PR descriptions.
 - Keep commits atomic and never commit `.env*` files or credentials.

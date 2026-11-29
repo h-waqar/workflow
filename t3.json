@@ -1,0 +1,21 @@
+{
+  "defaultThreadEnvMode": "worktree",
+  "worktreeSubmodules": "recursive",
+  "scripts": [
+    {
+      "name": "Doctor Check",
+      "command": "./scripts/doctor.sh",
+      "icon": "check"
+    },
+    {
+      "name": "Validate Scripts",
+      "command": "for f in scripts/*.sh; do bash -n \"$f\"; done && echo 'All scripts valid'",
+      "icon": "wrench"
+    },
+    {
+      "name": "Sync Global Links",
+      "command": "./scripts/install.sh",
+      "icon": "play"
+    }
+  ]
+}
