@@ -17,10 +17,10 @@ Never jump straight into writing UI code for a new page, client demo, or visual 
 - **EXEMPT (go straight to code):** Small bugfixes, copy edits, backend/API logic, or when the user explicitly says *"skip Figma"*.
 
 ## Phase 1: Design & Plan in Figma (No UI Code Yet)
-1. **Check Figma MCP Connection:**
-   - Official remote endpoint: `https://mcp.figma.com/mcp` (OAuth browser login).
-   - If Figma MCP is connected, inspect existing file/frame URLs, design variables, styles, or create/iterate on canvas frames with Figma AI / Figma Make.
-   - If Figma MCP is not connected yet, guide the user to connect it (see `mcp/README.md`) or work with the Figma link/screenshots they share.
+1. **Access Figma MCP (`https://mcp.figma.com/mcp`):**
+   - **OpenCode / Claude Code / Codex:** Use the connected `figma` MCP tools directly (OAuth 2.1 supported natively; authenticate once via `opencode mcp auth figma`, `codex mcp login figma`, or `/plugin`).
+   - **Antigravity inside T3 Code:** Because Antigravity CLI does not support interactive OAuth 2.1 for `mcp.figma.com` directly, **delegate Figma MCP inspection/token extraction to `opencode`** via T3 Code's `delegate_task` (`target: { providerInstanceId: "opencode", model: "opencode/beam-free" }` or another available OpenCode model from `orchestrator_capabilities`). This keeps Antigravity's `mcp_config.json` clean so T3 Code utility models remain active while giving full live Figma MCP access.
+   - **Fallback (no MCP connected):** Work with the Figma link, exported tokens, or screenshots shared by the user.
 2. **Define Design Specs in Figma:**
    - Desktop (`1440px`) and mobile (`390px`) frame composition.
    - Typography pairing & scale, surface hierarchy, and disciplined brand accent tokens.
@@ -34,6 +34,6 @@ Before creating or editing UI source files:
 
 ## Phase 3: Implement Faithfully from Approved Figma Frame
 Once approved:
-1. Pull design context, tokens, spacing, and assets via Figma MCP (if connected) or the approved spec.
+1. Pull design context, tokens, spacing, and assets via Figma MCP (directly or via OpenCode delegation) or the approved spec.
 2. Map Figma variables cleanly into Tailwind CSS v4 `@theme` tokens and reuse `shadcn/ui` primitives + restrained `motion/react` (or the project's framework, e.g., Astro/Next.js).
 3. Load `frontend-design-taste` for implementation discipline and run a side-by-side visual QA check (desktop `1440px` + mobile `390px`) against the approved Figma frame before opening a PR.

@@ -9,6 +9,7 @@ REPO_REAL="$(readlink -f "$REPO_DIR")"
 COMMUNITY_DIR="$HOME/.agents/skills"
 
 ok()   { printf '  [OK]   %s\n' "$*"; }
+info() { printf '  [INFO] %s\n' "$*"; }
 warn() { printf '  [WARN] %s\n' "$*"; }
 skip() { printf '  [SKIP] %s\n' "$*"; }
 miss() { printf '  [MISS] %s\n' "$*"; }
@@ -61,7 +62,7 @@ done
 echo ""
 echo "=== 2. Global Rules Symlinks ==="
 RULES=(
-  "Antigravity|$HOME/.gemini/config/GEMINI.md|$HOME/.gemini|agy"
+  "Antigravity (standalone)|$HOME/.gemini/config/GEMINI.md|$HOME/.gemini|agy"
   "Claude Code|$HOME/.claude/CLAUDE.md|$HOME/.claude|claude"
   "Codex|$HOME/.codex/AGENTS.md|$HOME/.codex|codex"
   "OpenCode|$HOME/.config/opencode/AGENTS.md|$HOME/.config/opencode|opencode"
@@ -81,35 +82,39 @@ for entry in "${RULES[@]}"; do
   fi
 done
 
-echo ""
-echo "=== 3. Figma MCP Configuration ==="
-if grep -q 'mcp\.figma\.com' "$HOME/.gemini/config/mcp_config.json" 2>/dev/null; then
-  ok "Antigravity standalone (~/.gemini/config/mcp_config.json)"
-else
-  warn "Antigravity standalone: Figma MCP not configured (run ./scripts/install.sh --with-figma-mcp)"
-fi
-for ag_mcp in "$HOME"/.t3/userdata/providers/antigravity/*/config/mcp_config.json; do
-  [[ -e "$ag_mcp" ]] || continue
-  if grep -q 'mcp\.figma\.com' "$ag_mcp" 2>/dev/null; then
-    ok "Antigravity T3 profile ($ag_mcp)"
+for ag_profile in "$HOME"/.t3/userdata/providers/antigravity/*/config; do
+  [[ -d "$ag_profile" ]] || continue
+  gfile="$ag_profile/GEMINI.md"
+  if [[ -L "$gfile" && "$(readlink -f "$gfile" 2>/dev/null || true)" == "$REPO_REAL/rules/GLOBAL_RULES.md" ]]; then
+    ok "Antigravity (T3 profile): $gfile"
   else
-    warn "Antigravity T3 profile: Figma MCP not configured ($ag_mcp)"
+    miss "Antigravity (T3 profile): $gfile not linked (run ./scripts/install.sh)"
   fi
 done
+
+echo ""
+echo "=== 3. Figma MCP Configuration ==="
 if grep -q 'mcp\.figma\.com' "$HOME/.config/opencode/opencode.json" 2>/dev/null; then
-  ok "OpenCode (~/.config/opencode/opencode.json) — authenticate with: opencode mcp auth figma"
+  oc_status="$(opencode mcp list 2>/dev/null | grep -i figma | head -n 1 || true)"
+  if [[ "$oc_status" == *"connected"* ]]; then
+    ok "OpenCode: $oc_status (also used by Antigravity via T3 delegation)"
+  else
+    warn "OpenCode: configured, needs OAuth -> run: opencode mcp auth figma"
+  fi
 else
-  warn "OpenCode: Figma MCP not configured"
+  warn "OpenCode: Figma MCP not configured (run ./scripts/install.sh --with-figma-mcp)"
 fi
+
 if grep -q 'mcp\.figma\.com' "$HOME/.codex/config.toml" 2>/dev/null; then
   ok "Codex (~/.codex/config.toml)"
 else
-  skip "Codex: Figma MCP not configured (optional: codex mcp add figma --url https://mcp.figma.com/mcp)"
+  info "Codex: Figma MCP not configured (optional: codex mcp add figma --url https://mcp.figma.com/mcp)"
 fi
+
 if grep -q 'mcp\.figma\.com' "$HOME/.claude.json" 2>/dev/null; then
   ok "Claude Code (~/.claude.json)"
 else
-  skip "Claude Code: Figma MCP not configured (optional: claude mcp add --scope user --transport http figma https://mcp.figma.com/mcp)"
+  info "Claude Code: Figma MCP not configured (optional: claude mcp add --scope user --transport http figma https://mcp.figma.com/mcp)"
 fi
 
 echo ""
@@ -123,20 +128,20 @@ fi
 if [[ -d "$HOME/.t3/userdata/speech/models" ]] && [[ -n "$(ls -A "$HOME/.t3/userdata/speech/models" 2>/dev/null)" ]]; then
   ok "T3 Code local speech models installed (~/.t3/userdata/speech/models)"
 else
-  warn "No local T3 Code speech model downloaded yet (Settings -> Voice -> Local -> Parakeet 0.6B)"
+  info "T3 Code local speech model not downloaded (optional if using Superwhisper/system dictation)"
 fi
 
 for ag_mcp in "$HOME"/.t3/userdata/providers/antigravity/*/config/mcp_config.json; do
   [[ -e "$ag_mcp" ]] || continue
   if [[ -s "$ag_mcp" ]]; then
-    warn "Antigravity T3 profile has active MCPs -> select OpenCode or Codex under T3 Settings -> Providers -> Utility models"
+    warn "Antigravity T3 profile has active MCPs ($ag_mcp) -> select OpenCode or Codex under T3 Settings -> Providers -> Utility models"
   else
-    ok "Antigravity T3 profile mcp_config.json is empty (utility text generation enabled)"
+    ok "Antigravity T3 profile mcp_config.json is clean (utility text generation enabled)"
   fi
 done
 
 echo ""
-echo "=== 5. External Tooling & Backup CLIs ==="
+echo "=== 5. External Tooling & Auth Checks ==="
 for tool in git gh node npx jq gpg sentry-cli acli; do
   if command -v "$tool" >/dev/null 2>&1; then
     ok "$tool ($(command -v "$tool"))"
@@ -147,3 +152,21 @@ for tool in git gh node npx jq gpg sentry-cli acli; do
     esac
   fi
 done
+
+if gh auth status >/dev/null 2>&1; then
+  ok "GitHub auth (gh): authenticated"
+else
+  warn "GitHub auth (gh): run 'gh auth login'"
+fi
+
+if sentry-cli info >/dev/null 2>&1; then
+  ok "Sentry auth (sentry-cli): authenticated"
+else
+  warn "Sentry auth (sentry-cli): run 'sentry-cli login'"
+fi
+
+if acli jira auth status >/dev/null 2>&1; then
+  ok "Jira auth (acli): authenticated"
+else
+  warn "Jira auth (acli): run 'acli jira auth login --web'"
+fi

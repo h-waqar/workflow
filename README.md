@@ -72,7 +72,7 @@ flowchart TD
   Comm --> CX
   Comm --> OC
 
-  Rules --> AGR["~/.gemini/config/GEMINI.md"]
+  Rules --> AGR["~/.gemini/config/GEMINI.md + T3 Profile GEMINI.md"]
   Rules --> CCR["~/.claude/CLAUDE.md"]
   Rules --> CXR["~/.codex/AGENTS.md"]
   Rules --> OCR["~/.config/opencode/AGENTS.md"]
@@ -146,7 +146,7 @@ flowchart LR
 | **Sentry** | `sentry-cli` + `curl` REST API (`$SENTRY_AUTH_TOKEN`) | `https://mcp.sentry.dev/mcp/<org>/<project>` | CLI keeps Antigravity utility text generation enabled in T3 Code; MCP is one copy-paste away. |
 | **Jira** | `acli` (Atlassian CLI) + REST API (`$JIRA_API_TOKEN`) | `mcp-remote https://mcp.atlassian.com/v1/sse` | Fast ticket lookup & transitions without OAuth bridge flakiness. |
 
-> **Antigravity + T3 Code Note:** In T3 Code, adding servers to Antigravity's profile `mcp_config.json` disables Antigravity for T3 Code utility tasks (auto commit messages, PR descriptions, review guides, voice transcript cleanup). If you enable MCPs in Antigravity, set another provider (e.g., Codex, Claude Code, or OpenCode) under **Settings → Providers → Utility models**. See [`mcp/README.md`](./mcp/README.md).
+> **Antigravity + Figma MCP in T3 Code:** `https://mcp.figma.com/mcp` requires OAuth 2.1, which **OpenCode, Codex, and Claude Code** support natively—while Antigravity CLI lacks an interactive MCP OAuth flow and disables T3 Code utility models whenever its profile `mcp_config.json` is non-empty. Our `figma-design-first` skill solves both cleanly: keep Antigravity's T3 `mcp_config.json` empty (preserving T3 utility models) and let Antigravity delegate live Figma MCP calls to **OpenCode** via T3 Code's `delegate_task`. See [`mcp/README.md`](./mcp/README.md).
 
 ### 4. Default Frontend Stack & Design Taste Toolkit
 

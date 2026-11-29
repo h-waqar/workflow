@@ -56,4 +56,9 @@ for rule_target in "${RULE_TARGETS[@]}"; do
   remove_if_owned "$rule_target"
 done
 
+for ag_profile in "$HOME"/.t3/userdata/providers/antigravity/*/config/GEMINI.md; do
+  [[ -L "$ag_profile" ]] || continue
+  remove_if_owned "$ag_profile"
+done
+
 log "Uninstall complete."

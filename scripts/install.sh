@@ -11,9 +11,12 @@ set -euo pipefail
 #
 # Out-of-the-box setup (--full):
 #   1. Symlinks all workflow skills (./skills/*) + community skills (~/.agents/skills/*)
-#   2. Symlinks global rules (./rules/GLOBAL_RULES.md)
-#   3. Configures official Figma MCP (https://mcp.figma.com/mcp) across active providers (--with-figma-mcp)
-#   4. Installs Sentry CLI (sentry-cli) & Atlassian CLI (acli) user-locally without sudo (--with-clis)
+#   2. Symlinks global rules (./rules/GLOBAL_RULES.md) into all active providers
+#      INCLUDING T3 Code's isolated Antigravity profile(s)
+#   3. Configures official Figma MCP (https://mcp.figma.com/mcp) in OAuth-capable
+#      providers (OpenCode, Codex, Claude Code); Antigravity delegates Figma calls
+#      to OpenCode inside T3 Code so Antigravity utility models stay active
+#   4. Installs Sentry CLI (sentry-cli) & Atlassian CLI (acli) user-locally (no sudo)
 #
 # Never overwrites unrelated skills (e.g., Omarchy built-ins) and backs up any
 # pre-existing non-symlink global rule file before symlinking.
@@ -38,7 +41,7 @@ Usage: ./scripts/install.sh [options]
 Options:
   --full                   Complete out-of-the-box install (--with-community-skills --with-figma-mcp --with-clis)
   --with-community-skills  Install community UI skills (shadcn/ui, frontend-design, Impeccable)
-  --with-figma-mcp         Configure official Figma MCP (https://mcp.figma.com/mcp) in all detected providers
+  --with-figma-mcp         Configure official Figma MCP (https://mcp.figma.com/mcp) in OAuth-capable providers
   --with-clis              Install sentry-cli and Atlassian acli into user PATH (no sudo)
   --all-providers          Link all 4 providers even if not yet installed on this machine
   --skip-rules             Symlink skills only; leave global rule files untouched
@@ -249,22 +252,23 @@ if [[ "$SKIP_RULES" -eq 0 ]]; then
   for rule_target in "${ACTIVE_RULE_FILES[@]}"; do
     link_safe "$RULES_SRC" "$rule_target"
   done
+  # Also link GEMINI.md into T3 Code's isolated Antigravity profile(s), which
+  # symlink skills/ but not GEMINI.md by default.
+  for ag_profile in "$HOME"/.t3/userdata/providers/antigravity/*/config; do
+    [[ -d "$ag_profile" ]] || continue
+    link_safe "$RULES_SRC" "$ag_profile/GEMINI.md"
+  done
 else
   log "Skipping global rules (--skip-rules)"
 fi
 
 if [[ "$WITH_FIGMA_MCP" -eq 1 ]]; then
-  log "Configuring official Figma MCP (https://mcp.figma.com/mcp) across active providers..."
+  log "Configuring official Figma MCP (https://mcp.figma.com/mcp) across OAuth-capable providers..."
   for pid in "${ACTIVE_IDS[@]}"; do
     case "$pid" in
       antigravity)
-        merge_json_figma_mcp "$HOME/.gemini/config/mcp_config.json" \
-          '.mcpServers = ((.mcpServers // {}) + {figma: {url: "https://mcp.figma.com/mcp"}})'
-        for ag_profile in "$HOME"/.t3/userdata/providers/antigravity/*/config; do
-          [[ -d "$ag_profile" ]] || continue
-          merge_json_figma_mcp "$ag_profile/mcp_config.json" \
-            '.mcpServers = ((.mcpServers // {}) + {figma: {url: "https://mcp.figma.com/mcp"}})'
-        done
+        log "Note (Antigravity): Remote Figma MCP uses OAuth 2.1, which Antigravity CLI lacks natively."
+        log "  Keeping Antigravity T3 mcp_config.json clean (preserves T3 utility models); Antigravity delegates Figma steps to OpenCode."
         ;;
       opencode)
         merge_json_figma_mcp "$HOME/.config/opencode/opencode.json" \
@@ -280,9 +284,8 @@ if [[ "$WITH_FIGMA_MCP" -eq 1 ]]; then
         fi
         ;;
       claude)
-        if command -v claude >/dev/null 2>&1; then
-          run_cmd claude mcp add --scope user --transport http figma https://mcp.figma.com/mcp || log "Note: claude mcp add figma skipped or already present"
-        fi
+        merge_json_figma_mcp "$HOME/.claude.json" \
+          '.mcpServers = ((.mcpServers // {}) + {figma: {type: "http", url: "https://mcp.figma.com/mcp"}})'
         ;;
     esac
   done
