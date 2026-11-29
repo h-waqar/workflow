@@ -4,18 +4,18 @@
 > When the user gives you this repository URL and asks you to recreate their workflow on a new or freshly installed machine, execute the steps below in order. Never guess paths or overwrite unrelated files without backing them up.
 
 ## Step 1: Verify Repository Location
-Ensure this repository is cloned at `~/Projects/workflow` (or the user's preferred projects directory). If not yet cloned, clone it now and `cd` into it.
+Ensure this repository (`https://github.com/h-waqar/workflow`) is cloned at `~/Projects/workflow` (or the user's preferred projects directory). If not yet cloned, clone it now and `cd` into it.
 
 ## Step 2: Run the Global Multi-Provider Installer
 1. First preview changes:
    ```bash
    ./scripts/install.sh --dry-run
    ```
-2. Install all skills and global rules across Antigravity, Claude Code, Codex, and OpenCode:
+2. Install all skills and global rules across all detected/installed providers (uninstalled providers are skipped automatically; pass `--all-providers` if you want to pre-link all 4):
    ```bash
    ./scripts/install.sh
    ```
-3. Ask the user (or run if requested) whether to also pull official community frontend skills (`shadcn-ui/ui`, `anthropics/skills/frontend-design`, `pbakaus/impeccable`):
+3. Ask the user (or run if requested) whether to also pull official community frontend skills (`shadcn-ui/ui`, `anthropics/skills/frontend-design`, `pbakaus/impeccable`) and propagate them to all active providers:
    ```bash
    ./scripts/install.sh --with-community-skills
    ```
@@ -40,7 +40,8 @@ Run:
 ./scripts/doctor.sh
 ```
 Check the report and guide the user through any missing items:
-1. **GitHub CLI (`gh`):** Confirm `gh auth status` is authenticated.
+1. **Figma MCP (Design-First Gate):** Help connect the official remote Figma MCP (`https://mcp.figma.com/mcp`) for the user's active provider(s) using `mcp/README.md` (`claude mcp add --scope user --transport http figma https://mcp.figma.com/mcp`, `codex mcp add figma --url https://mcp.figma.com/mcp`, or `mcp_config.json` / `opencode.json`).
+2. **GitHub CLI (`gh`):** Confirm `gh auth status` is authenticated.
 2. **Sentry (optional CLI or MCP):** Install `sentry-cli` or export `SENTRY_AUTH_TOKEN` in shell profile (or copy template from `mcp/`).
 3. **Jira (optional CLI or MCP):** Install `acli` (Atlassian CLI) or configure Jira env vars / MCP from `mcp/`.
 4. **T3 Code Local Voice-to-Text (Free & Offline):** Remind the user to open **Settings → Voice → Transcribe with → Local Machine** and download a CPU-friendly model such as **`Parakeet Unified English 0.6B`** (~731 MB) if not already installed.

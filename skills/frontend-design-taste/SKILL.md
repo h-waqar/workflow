@@ -11,6 +11,9 @@ description: >-
 
 Build interfaces that look designed by a senior product designer—not generated from generic LLM templates.
 
+## Phase 0: Figma Design-First Check
+For new websites, landing pages, client demos, or major redesigns, invoke `figma-design-first` **before writing any UI code**: design/verify in Figma first, get explicit approval, then pull the approved tokens and layout into code. Skip only for minor tweaks/bugfixes or when explicitly instructed to skip Figma.
+
 ## Phase 1: Commit to a Design Direction Before Coding
 Before writing JSX or CSS, define 4 explicit decisions (either from the project's `AGENTS.md` or tailored to the user's product):
 1. **Aesthetic Direction:** Pick *one* coherent lane (e.g., *Editorial Minimalist*, *Crisp Technical Utility*, *Warm Tactile Studio*, *High-Contrast Brutalist*, *Refined Luxury*). Never blend clichés.

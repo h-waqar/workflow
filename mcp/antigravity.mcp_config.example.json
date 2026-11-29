@@ -1,5 +1,8 @@
 {
   "mcpServers": {
+    "figma": {
+      "url": "https://mcp.figma.com/mcp"
+    },
     "sentry": {
       "url": "https://mcp.sentry.dev/mcp/YOUR_SENTRY_ORG/YOUR_SENTRY_PROJECT"
     },

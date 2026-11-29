@@ -9,15 +9,17 @@ These global guidelines apply across **Antigravity**, **Claude Code**, **Codex**
 - **Concise, High-Signal PRs:** Explain the *problem*, *root cause*, and *verification performed*—not a bloated file-by-file inventory.
 - **No Secrets Ever:** Before staging or opening a PR, verify no API keys, tokens, `.env` values, or private client/lead data are included.
 
-## 2. Frontend Taste & Craft Defaults
-When building web interfaces (default stack: **Next.js + TypeScript + Tailwind CSS v4 + shadcn/ui + Motion**):
+## 2. Frontend Taste & Figma-First Craft Defaults
+When building web interfaces (default stack: **Next.js or Astro + TypeScript + Tailwind CSS v4 + shadcn/ui + Motion**):
+- **Figma Design-First Gate:** For new pages, client demos, or major UI redesigns, plan and verify the design in **Figma** (Figma AI / Figma MCP `https://mcp.figma.com/mcp`) first. Wait for explicit user approval before writing UI code (unless the user explicitly says to skip Figma or the task is a small tweak/bugfix).
 - **Reject "AI Slop":** Avoid generic purple-to-blue gradients, monotonous Inter-only defaults, uniform 3-card grids with meaningless icons, and overcrowded navbars.
 - **Intentional Hierarchy:** Establish a deliberate typographic scale, generous whitespace, crisp surface contrast, and one disciplined accent color.
 - **Real Component Reuse:** Inspect existing UI components (`src/components/ui/` or `components/ui/`) before writing new ones. Never hallucinate component props.
 - **Complete States:** Every interactive view must handle loading, empty, error, and mobile responsive states cleanly.
 - **Visual Verification:** For UI tasks where a dev server is running, inspect rendered output at both desktop and mobile viewports (e.g., via T3 Code's Preview browser when requested or during visual QA).
 
-## 3. External Tools (Hybrid CLI-First Policy)
+## 3. External Tools (Hybrid CLI-First + Figma MCP Policy)
+- **Figma:** Use the official Figma MCP (`https://mcp.figma.com/mcp`) during the design/plan phase to inspect frames, tokens, and approved layouts before coding.
 - **GitHub:** Prefer `gh` CLI (or T3 Code's built-in PR/CI tools when available) for reading issues, opening PRs, and inspecting CI failures.
 - **Sentry:** Prefer `sentry-cli` or scoped Sentry API/MCP calls to inspect stack traces before guessing root causes.
 - **Jira:** Prefer `acli` (Atlassian CLI) or configured Jira MCP to read ticket acceptance criteria and reference the ticket key in branches and PRs.

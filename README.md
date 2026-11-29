@@ -12,16 +12,16 @@ Inspired by Theo Browne's (`t3.gg`) parallel worktree + `SKILL.md` (`t3dotgg/tst
 Paste this prompt into **Antigravity, Claude Code, Codex, or OpenCode** (inside T3 Code or any terminal):
 
 ```text
-Clone <THIS_REPO_URL> into ~/Projects/workflow, read BOOTSTRAP.md, and follow it step-by-step
-to install my global workflow across all providers, verify with ./scripts/doctor.sh, and report
+Clone https://github.com/h-waqar/workflow into ~/Projects/workflow, read BOOTSTRAP.md, and follow it step-by-step
+to install my global workflow across all installed providers, verify with ./scripts/doctor.sh, and report
 anything that needs my login or API token.
 ```
 
 ### Option B — Run Manually
 ```bash
-git clone <THIS_REPO_URL> ~/Projects/workflow
+git clone https://github.com/h-waqar/workflow ~/Projects/workflow
 cd ~/Projects/workflow
-./scripts/install.sh                        # Symlinks all skills & global rules across all 4 providers
+./scripts/install.sh                        # Auto-detects installed providers (skips uninstalled; pass --all-providers to pre-link all 4)
 # Optional: also install official community UI skills (shadcn/ui, Anthropic frontend-design, Impeccable)
 # ./scripts/install.sh --with-community-skills
 ./scripts/doctor.sh                         # Verify symlinks, T3 Code config, and CLIs
@@ -39,7 +39,12 @@ flowchart LR
   Trigger["Trigger: Jira Ticket / Sentry Error / Feature"] --> Worktree["New T3 Code Thread (Git Worktree)"]
   Worktree --> Context["Context Skill (jira-workflow / sentry-triage)"]
   Context --> Plan["Lock Scope (/plan or /grill-me)"]
-  Plan --> Build["Implement + frontend-design-taste"]
+  Plan --> DesignCheck{"UI / Website Design?"}
+  DesignCheck -- Yes --> Figma["figma-design-first: Design & Verify in Figma MCP"]
+  Figma --> Approve{"User Approved Figma?"}
+  Approve -- Revise --> Figma
+  Approve -- Approved --> Build["Implement + frontend-design-taste"]
+  DesignCheck -- No --> Build
   Build --> Verify["Checks (typecheck, lint, test) + /browser Visual QA"]
   Verify --> Council["Review (code-review-council / Review Guides)"]
   Council --> PR["ship-ticket: Push + Open GitHub PR + CI Check"]
@@ -110,7 +115,8 @@ flowchart LR
 | :--- | :--- | :--- | :--- |
 | **`ship-ticket`** | *"Ship ticket"*, *"full stop"*, *"full send"* | End-to-end delivery loop: fetch context $\rightarrow$ plan $\rightarrow$ build $\rightarrow$ verify $\rightarrow$ self-review $\rightarrow$ open GitHub PR (stops before merge by default). | `gh`, `git`, Jira/Sentry skills |
 | **`code-review-council`** | *"Council"*, *"review this PR"*, *"audit diff"* | 4-lens pre-merge review (Correctness, Security, Architecture, Frontend Taste) with severity ratings and 1–10 score. | `git diff` (+ optional T3 multi-model delegates) |
-| **`frontend-design-taste`** | Any Next.js / UI / landing page / dashboard build | Anti-slop art direction, typography scale, Tailwind v4 tokens, `shadcn/ui` reuse, restrained `motion/react`, and desktop/mobile QA checklist. | `shadcn` CLI, T3 `/browser` preview |
+| **`figma-design-first`** | Any new website, client demo, or UI redesign | Enforces **Plan → Figma AI / Figma MCP → Verify & Approve → Code**. Blocks UI coding until Figma frame & tokens are approved. | Official Figma MCP (`https://mcp.figma.com/mcp`) |
+| **`frontend-design-taste`** | Any Next.js / Astro / UI / landing page / dashboard build | Anti-slop art direction, typography scale, Tailwind v4 tokens, `shadcn/ui` reuse, restrained `motion/react`, and desktop/mobile QA checklist. | Figma tokens, `shadcn` CLI, T3 `/browser` preview |
 | **`sentry-triage`** | Given a Sentry issue URL/ID or production error | Pulls stack trace/breadcrumbs, maps `inApp` frames, writes failing test, applies root-cause fix, links PR to Sentry. | `sentry-cli` / Sentry REST API / optional Sentry MCP |
 | **`jira-workflow`** | Given a Jira key (e.g., `WEB-123`) | Reads ticket & acceptance criteria, enforces `feat/WEB-123-...` branch naming, links PRs, and optionally updates status. | `acli` / Jira REST API / optional Jira MCP |
 | **`prospect-research`** | Qualifying leads or auditing prospect sites | Audits live sites for 1–2 concrete conversion/UX/speed signals and outputs a qualified lead brief. | Web search / T3 Preview browser |
@@ -126,10 +132,11 @@ flowchart LR
 | **Codex** | `~/.codex/skills/` | `~/.codex/AGENTS.md` | `~/.codex/config.toml` |
 | **OpenCode** | `~/.config/opencode/skills/` | `~/.config/opencode/AGENTS.md` | `~/.config/opencode/opencode.json` |
 
-### 3. External Tools Strategy (Hybrid: CLI-First + Optional MCP)
+### 3. External Tools Strategy (Figma MCP-First + Hybrid CLI/MCP)
 
-| Tool | Primary (CLI-First — Default) | Optional MCP Alternative | Why Hybrid Wins |
+| Tool | Primary (Default) | Optional Alternative | Why This Split Wins |
 | :--- | :--- | :--- | :--- |
+| **Figma** | Official Remote Figma MCP (`https://mcp.figma.com/mcp`, browser OAuth) | Figma link + exported tokens/screenshots | Powers design-first planning, token extraction, and frame verification before coding. |
 | **GitHub** | `gh` CLI + T3 Code's native PR & CI checks | `@modelcontextprotocol/server-github` or `api.githubcopilot.com/mcp/readonly` | Zero extra context overhead; works offline-friendly across all 4 providers. |
 | **Sentry** | `sentry-cli` + `curl` REST API (`$SENTRY_AUTH_TOKEN`) | `https://mcp.sentry.dev/mcp/<org>/<project>` | CLI keeps Antigravity utility text generation enabled in T3 Code; MCP is one copy-paste away. |
 | **Jira** | `acli` (Atlassian CLI) + REST API (`$JIRA_API_TOKEN`) | `mcp-remote https://mcp.atlassian.com/v1/sse` | Fast ticket lookup & transitions without OAuth bridge flakiness. |
@@ -170,6 +177,7 @@ workflow/
 │   ├── GLOBAL_RULES.md                # Symlinked globally to Antigravity, Claude Code, Codex, OpenCode
 │   └── PROJECT_AGENTS_TEMPLATE.md     # Drop-in AGENTS.md template for Next.js web projects
 ├── skills/
+│   ├── figma-design-first/            # Plan -> Figma AI/MCP -> Verify & Approve -> Code gate
 │   ├── ship-ticket/                   # Theo-style full-stop / full-send PR workflow
 │   ├── code-review-council/           # 4-lens pre-merge code & UI audit
 │   ├── frontend-design-taste/         # Anti-slop Next.js + Tailwind v4 + shadcn/ui + Motion skill + QA checklist

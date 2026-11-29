@@ -6,17 +6,19 @@ set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 REPO_REAL="$(readlink -f "$REPO_DIR")"
+COMMUNITY_DIR="$HOME/.agents/skills"
 
 ok()   { printf '  [OK]   %s\n' "$*"; }
 warn() { printf '  [WARN] %s\n' "$*"; }
+skip() { printf '  [SKIP] %s\n' "$*"; }
 miss() { printf '  [MISS] %s\n' "$*"; }
 
 echo "=== 1. Skills Symlinks (Global Across Providers) ==="
 PROVIDERS=(
-  "Antigravity|$HOME/.gemini/config/skills"
-  "Claude Code|$HOME/.claude/skills"
-  "Codex|$HOME/.codex/skills"
-  "OpenCode|$HOME/.config/opencode/skills"
+  "Antigravity|$HOME/.gemini/config/skills|$HOME/.gemini|agy"
+  "Claude Code|$HOME/.claude/skills|$HOME/.claude|claude"
+  "Codex|$HOME/.codex/skills|$HOME/.codex|codex"
+  "OpenCode|$HOME/.config/opencode/skills|$HOME/.config/opencode|opencode"
 )
 
 expected_skills=()
@@ -24,33 +26,52 @@ for d in "$REPO_DIR/skills"/*; do
   [[ -d "$d" && -f "$d/SKILL.md" ]] && expected_skills+=("$(basename -- "$d")")
 done
 
+community_skills=()
+if [[ -d "$COMMUNITY_DIR" ]]; then
+  for d in "$COMMUNITY_DIR"/*; do
+    [[ ! -L "$d" && -d "$d" && -f "$d/SKILL.md" ]] && community_skills+=("$(basename -- "$d")")
+  done
+fi
+
 for entry in "${PROVIDERS[@]}"; do
-  label="${entry%%|*}"
-  dir="${entry#*|}"
+  IFS='|' read -r label dir base_dir bin_name <<< "$entry"
+  if [[ ! -d "$base_dir" ]] && ! command -v "$bin_name" >/dev/null 2>&1; then
+    skip "$label not installed on this machine"
+    continue
+  fi
   linked=0
   for s in "${expected_skills[@]}"; do
     if [[ -L "$dir/$s" && "$(readlink -f "$dir/$s" 2>/dev/null || true)" == "$REPO_REAL/skills/$s" ]]; then
       linked=$((linked + 1))
     fi
   done
-  if [[ "$linked" -eq "${#expected_skills[@]}" ]]; then
-    ok "$label: $linked/${#expected_skills[@]} skills linked in $dir"
+  comm_linked=0
+  for c in "${community_skills[@]}"; do
+    if [[ -L "$dir/$c" && "$(readlink -f "$dir/$c" 2>/dev/null || true)" == "$(readlink -f "$COMMUNITY_DIR/$c")" ]]; then
+      comm_linked=$((comm_linked + 1))
+    fi
+  done
+  if [[ "$linked" -eq "${#expected_skills[@]}" && "$comm_linked" -eq "${#community_skills[@]}" ]]; then
+    ok "$label: $linked/${#expected_skills[@]} workflow + $comm_linked/${#community_skills[@]} community skills in $dir"
   else
-    warn "$label: $linked/${#expected_skills[@]} skills linked in $dir (run ./scripts/install.sh)"
+    warn "$label: $linked/${#expected_skills[@]} workflow + $comm_linked/${#community_skills[@]} community skills in $dir (run ./scripts/install.sh)"
   fi
 done
 
 echo ""
 echo "=== 2. Global Rules Symlinks ==="
 RULES=(
-  "Antigravity|$HOME/.gemini/config/GEMINI.md"
-  "Claude Code|$HOME/.claude/CLAUDE.md"
-  "Codex|$HOME/.codex/AGENTS.md"
-  "OpenCode|$HOME/.config/opencode/AGENTS.md"
+  "Antigravity|$HOME/.gemini/config/GEMINI.md|$HOME/.gemini|agy"
+  "Claude Code|$HOME/.claude/CLAUDE.md|$HOME/.claude|claude"
+  "Codex|$HOME/.codex/AGENTS.md|$HOME/.codex|codex"
+  "OpenCode|$HOME/.config/opencode/AGENTS.md|$HOME/.config/opencode|opencode"
 )
 for entry in "${RULES[@]}"; do
-  label="${entry%%|*}"
-  file="${entry#*|}"
+  IFS='|' read -r label file base_dir bin_name <<< "$entry"
+  if [[ ! -d "$base_dir" ]] && ! command -v "$bin_name" >/dev/null 2>&1; then
+    skip "$label not installed"
+    continue
+  fi
   if [[ -L "$file" && "$(readlink -f "$file" 2>/dev/null || true)" == "$REPO_REAL/rules/GLOBAL_RULES.md" ]]; then
     ok "$label: $file"
   elif [[ -e "$file" ]]; then

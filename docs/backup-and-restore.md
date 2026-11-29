@@ -35,7 +35,7 @@ Archives are written to `./backups/` (which is `.gitignore`d so it can never be 
 
 ### Restore on a Fresh OS / New Machine
 ```bash
-git clone <YOUR_PUBLIC_WORKFLOW_REPO_URL> ~/Projects/workflow
+git clone https://github.com/h-waqar/workflow ~/Projects/workflow
 cd ~/Projects/workflow
 
 # 1. Inspect manifest and files before touching $HOME

@@ -1,5 +1,9 @@
 # Example Codex MCP entries for ~/.codex/config.toml
+# Quick CLI for Figma: codex mcp add figma --url https://mcp.figma.com/mcp
 # Append only the servers you actively use.
+
+[mcp_servers.figma]
+url = "https://mcp.figma.com/mcp"
 
 [mcp_servers.sentry]
 url = "https://mcp.sentry.dev/mcp/YOUR_SENTRY_ORG/YOUR_SENTRY_PROJECT"

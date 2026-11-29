@@ -22,7 +22,7 @@ Follow this deterministic delivery pipeline for feature tickets and bugfixes.
 
 ## Step 2: Lock Scope & Plan
 - If the task touches >2 files or has non-obvious UX/architectural choices, write a concise 3–6 bullet plan (files to touch, approach, verification strategy) before editing.
-- For UI work, load the `frontend-design-taste` skill before writing markup/CSS.
+- For new UI pages, redesigns, or major visual work, run the `figma-design-first` approval gate first, then load `frontend-design-taste` before writing markup/CSS.
 
 ## Step 3: Implement Cleanly
 - Keep edits tightly scoped to the ticket—do not mix unrelated formatting or refactors.
