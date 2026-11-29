@@ -82,7 +82,38 @@ for entry in "${RULES[@]}"; do
 done
 
 echo ""
-echo "=== 3. T3 Code Integration Checks ==="
+echo "=== 3. Figma MCP Configuration ==="
+if grep -q 'mcp\.figma\.com' "$HOME/.gemini/config/mcp_config.json" 2>/dev/null; then
+  ok "Antigravity standalone (~/.gemini/config/mcp_config.json)"
+else
+  warn "Antigravity standalone: Figma MCP not configured (run ./scripts/install.sh --with-figma-mcp)"
+fi
+for ag_mcp in "$HOME"/.t3/userdata/providers/antigravity/*/config/mcp_config.json; do
+  [[ -e "$ag_mcp" ]] || continue
+  if grep -q 'mcp\.figma\.com' "$ag_mcp" 2>/dev/null; then
+    ok "Antigravity T3 profile ($ag_mcp)"
+  else
+    warn "Antigravity T3 profile: Figma MCP not configured ($ag_mcp)"
+  fi
+done
+if grep -q 'mcp\.figma\.com' "$HOME/.config/opencode/opencode.json" 2>/dev/null; then
+  ok "OpenCode (~/.config/opencode/opencode.json) — authenticate with: opencode mcp auth figma"
+else
+  warn "OpenCode: Figma MCP not configured"
+fi
+if grep -q 'mcp\.figma\.com' "$HOME/.codex/config.toml" 2>/dev/null; then
+  ok "Codex (~/.codex/config.toml)"
+else
+  skip "Codex: Figma MCP not configured (optional: codex mcp add figma --url https://mcp.figma.com/mcp)"
+fi
+if grep -q 'mcp\.figma\.com' "$HOME/.claude.json" 2>/dev/null; then
+  ok "Claude Code (~/.claude.json)"
+else
+  skip "Claude Code: Figma MCP not configured (optional: claude mcp add --scope user --transport http figma https://mcp.figma.com/mcp)"
+fi
+
+echo ""
+echo "=== 4. T3 Code Integration Checks ==="
 if [[ -f "$HOME/.t3/userdata/settings.json" ]]; then
   ok "T3 Code userdata found (~/.t3/userdata/settings.json)"
 else
@@ -98,20 +129,20 @@ fi
 for ag_mcp in "$HOME"/.t3/userdata/providers/antigravity/*/config/mcp_config.json; do
   [[ -e "$ag_mcp" ]] || continue
   if [[ -s "$ag_mcp" ]]; then
-    warn "Antigravity T3 profile has non-empty mcp_config.json ($ag_mcp) -> set another provider for T3 Utility Models"
+    warn "Antigravity T3 profile has active MCPs -> select OpenCode or Codex under T3 Settings -> Providers -> Utility models"
   else
-    ok "Antigravity T3 profile mcp_config.json is clean (utility text generation enabled)"
+    ok "Antigravity T3 profile mcp_config.json is empty (utility text generation enabled)"
   fi
 done
 
 echo ""
-echo "=== 4. External Tooling & Backup CLIs ==="
+echo "=== 5. External Tooling & Backup CLIs ==="
 for tool in git gh node npx jq gpg sentry-cli acli; do
   if command -v "$tool" >/dev/null 2>&1; then
     ok "$tool ($(command -v "$tool"))"
   else
     case "$tool" in
-      sentry-cli|acli) warn "$tool not installed (optional; install if using CLI mode for Sentry/Jira)" ;;
+      sentry-cli|acli) warn "$tool not installed (run ./scripts/install.sh --with-clis)" ;;
       *) miss "$tool not installed" ;;
     esac
   fi

@@ -9,15 +9,11 @@ Ensure this repository (`https://github.com/h-waqar/workflow`) is cloned at `~/P
 ## Step 2: Run the Global Multi-Provider Installer
 1. First preview changes:
    ```bash
-   ./scripts/install.sh --dry-run
+   ./scripts/install.sh --full --dry-run
    ```
-2. Install all skills and global rules across all detected/installed providers (uninstalled providers are skipped automatically; pass `--all-providers` if you want to pre-link all 4):
+2. Install everything out-of-the-box across all detected/installed providers (skills, community UI skills, global rules, Figma MCP `https://mcp.figma.com/mcp`, `sentry-cli`, and `acli`; uninstalled providers are skipped automatically, or pass `--all-providers` to pre-link all 4):
    ```bash
-   ./scripts/install.sh
-   ```
-3. Ask the user (or run if requested) whether to also pull official community frontend skills (`shadcn-ui/ui`, `anthropics/skills/frontend-design`, `pbakaus/impeccable`) and propagate them to all active providers:
-   ```bash
-   ./scripts/install.sh --with-community-skills
+   ./scripts/install.sh --full
    ```
 
 ## Step 3: Restore Personal Data (If Migrating / Reinstalling OS)

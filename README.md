@@ -21,10 +21,9 @@ anything that needs my login or API token.
 ```bash
 git clone https://github.com/h-waqar/workflow ~/Projects/workflow
 cd ~/Projects/workflow
-./scripts/install.sh                        # Auto-detects installed providers (skips uninstalled; pass --all-providers to pre-link all 4)
-# Optional: also install official community UI skills (shadcn/ui, Anthropic frontend-design, Impeccable)
-# ./scripts/install.sh --with-community-skills
-./scripts/doctor.sh                         # Verify symlinks, T3 Code config, and CLIs
+./scripts/install.sh --full                 # One-shot: skills + community UI skills + Figma MCP + sentry-cli + acli across all installed providers
+# (Or run ./scripts/install.sh for skills & rules only; add --all-providers to pre-link uninstalled providers too)
+./scripts/doctor.sh                         # Verify symlinks, Figma MCP, T3 Code config, and CLIs
 ```
 
 ---

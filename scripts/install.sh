@@ -9,10 +9,11 @@ set -euo pipefail
 #   - Pass --all-providers to pre-create symlinks for all 4 providers even
 #     before installing their CLIs.
 #
-# Syncs:
-#   1. All repository skills (./skills/*)
-#   2. Any installed community skills in ~/.agents/skills/* (e.g., shadcn, impeccable)
-#   3. Global rules (./rules/GLOBAL_RULES.md)
+# Out-of-the-box setup (--full):
+#   1. Symlinks all workflow skills (./skills/*) + community skills (~/.agents/skills/*)
+#   2. Symlinks global rules (./rules/GLOBAL_RULES.md)
+#   3. Configures official Figma MCP (https://mcp.figma.com/mcp) across active providers (--with-figma-mcp)
+#   4. Installs Sentry CLI (sentry-cli) & Atlassian CLI (acli) user-locally without sudo (--with-clis)
 #
 # Never overwrites unrelated skills (e.g., Omarchy built-ins) and backs up any
 # pre-existing non-symlink global rule file before symlinking.
@@ -26,6 +27,8 @@ COMMUNITY_SKILLS_DIR="$HOME/.agents/skills"
 DRY_RUN=0
 SKIP_RULES=0
 WITH_COMMUNITY_SKILLS=0
+WITH_FIGMA_MCP=0
+WITH_CLIS=0
 ALL_PROVIDERS=0
 
 usage() {
@@ -33,19 +36,29 @@ usage() {
 Usage: ./scripts/install.sh [options]
 
 Options:
-  --dry-run                Print planned actions without modifying anything
-  --skip-rules             Symlink skills only; leave global rule files untouched
-  --with-community-skills  Also install optional community frontend skills via npx skills
+  --full                   Complete out-of-the-box install (--with-community-skills --with-figma-mcp --with-clis)
+  --with-community-skills  Install community UI skills (shadcn/ui, frontend-design, Impeccable)
+  --with-figma-mcp         Configure official Figma MCP (https://mcp.figma.com/mcp) in all detected providers
+  --with-clis              Install sentry-cli and Atlassian acli into user PATH (no sudo)
   --all-providers          Link all 4 providers even if not yet installed on this machine
+  --skip-rules             Symlink skills only; leave global rule files untouched
+  --dry-run                Print planned actions without modifying anything
   -h, --help               Show this help message
 EOF
 }
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --full)
+      WITH_COMMUNITY_SKILLS=1
+      WITH_FIGMA_MCP=1
+      WITH_CLIS=1
+      ;;
     --dry-run) DRY_RUN=1 ;;
     --skip-rules) SKIP_RULES=1 ;;
     --with-community-skills) WITH_COMMUNITY_SKILLS=1 ;;
+    --with-figma-mcp) WITH_FIGMA_MCP=1 ;;
+    --with-clis) WITH_CLIS=1 ;;
     --all-providers) ALL_PROVIDERS=1 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown option: $1" >&2; usage; exit 1 ;;
@@ -113,6 +126,62 @@ provider_installed() {
   esac
 }
 
+merge_json_figma_mcp() {
+  local file="$1"
+  local jq_expr="$2"
+  if ! command -v jq >/dev/null 2>&1; then
+    log "Warning: jq not found; cannot auto-merge $file"
+    return 0
+  fi
+  if [[ "$DRY_RUN" -eq 1 ]]; then
+    printf '[dry-run] merge figma MCP into %s\n' "$file"
+    return 0
+  fi
+  mkdir -p "$(dirname -- "$file")"
+  local tmp
+  tmp="$(mktemp)"
+  if [[ -s "$file" ]]; then
+    jq "$jq_expr" "$file" > "$tmp"
+  else
+    jq -n "$jq_expr" > "$tmp"
+  fi
+  mv "$tmp" "$file"
+  log "Configured Figma MCP in $file"
+}
+
+if [[ "$WITH_CLIS" -eq 1 ]]; then
+  log "Ensuring Sentry CLI (sentry-cli) and Atlassian CLI (acli) are installed..."
+  if ! command -v acli >/dev/null 2>&1; then
+    arch="$(uname -m)"
+    os="$(uname -s | tr '[:upper:]' '[:lower:]')"
+    if [[ "$os" == "linux" && ( "$arch" == "x86_64" || "$arch" == "amd64" ) ]]; then
+      run_cmd mkdir -p "$HOME/.local/bin"
+      run_cmd curl -fsSL "https://acli.atlassian.com/linux/latest/acli_linux_amd64/acli" -o "$HOME/.local/bin/acli"
+      run_cmd chmod +x "$HOME/.local/bin/acli"
+      log "Installed acli -> $HOME/.local/bin/acli"
+    elif [[ "$os" == "linux" && ( "$arch" == "aarch64" || "$arch" == "arm64" ) ]]; then
+      run_cmd mkdir -p "$HOME/.local/bin"
+      run_cmd curl -fsSL "https://acli.atlassian.com/linux/latest/acli_linux_arm64/acli" -o "$HOME/.local/bin/acli"
+      run_cmd chmod +x "$HOME/.local/bin/acli"
+      log "Installed acli -> $HOME/.local/bin/acli"
+    else
+      log "Note: install acli manually for $os/$arch (https://developer.atlassian.com/cloud/acli/)"
+    fi
+  else
+    log "OK (already installed): acli ($(command -v acli))"
+  fi
+
+  if ! command -v sentry-cli >/dev/null 2>&1; then
+    if command -v npm >/dev/null 2>&1; then
+      run_cmd npm install -g --allow-scripts=@sentry/cli @sentry/cli || log "Warning: sentry-cli install failed"
+    else
+      log "Warning: npm not found; install sentry-cli from https://docs.sentry.io/cli/installation/"
+    fi
+  else
+    log "OK (already installed): sentry-cli ($(command -v sentry-cli))"
+  fi
+fi
+
 if [[ "$WITH_COMMUNITY_SKILLS" -eq 1 ]]; then
   if command -v npx >/dev/null 2>&1; then
     log "Installing community frontend skills (shadcn/ui, Anthropic frontend-design, Impeccable)..."
@@ -132,6 +201,7 @@ PROVIDER_SPECS=(
   "opencode|OpenCode|$HOME/.config/opencode/skills|$HOME/.config/opencode/AGENTS.md"
 )
 
+ACTIVE_IDS=()
 ACTIVE_SKILL_DIRS=()
 ACTIVE_RULE_FILES=()
 
@@ -139,6 +209,7 @@ for spec in "${PROVIDER_SPECS[@]}"; do
   IFS='|' read -r pid label sdir rfile <<< "$spec"
   if provider_installed "$pid"; then
     log "Provider detected: $label"
+    ACTIVE_IDS+=("$pid")
     ACTIVE_SKILL_DIRS+=("$sdir")
     ACTIVE_RULE_FILES+=("$rfile")
   else
@@ -165,7 +236,6 @@ done
 if [[ -d "$COMMUNITY_SKILLS_DIR" ]]; then
   log "Propagating community skills from $COMMUNITY_SKILLS_DIR..."
   for comm_dir in "$COMMUNITY_SKILLS_DIR"/*; do
-    # Skip symlinks (e.g., OS/Omarchy built-ins) and only propagate real installed skill directories
     [[ ! -L "$comm_dir" && -d "$comm_dir" && -f "$comm_dir/SKILL.md" ]] || continue
     comm_name="$(basename -- "$comm_dir")"
     for target_root in "${ACTIVE_SKILL_DIRS[@]}"; do
@@ -181,6 +251,41 @@ if [[ "$SKIP_RULES" -eq 0 ]]; then
   done
 else
   log "Skipping global rules (--skip-rules)"
+fi
+
+if [[ "$WITH_FIGMA_MCP" -eq 1 ]]; then
+  log "Configuring official Figma MCP (https://mcp.figma.com/mcp) across active providers..."
+  for pid in "${ACTIVE_IDS[@]}"; do
+    case "$pid" in
+      antigravity)
+        merge_json_figma_mcp "$HOME/.gemini/config/mcp_config.json" \
+          '.mcpServers = ((.mcpServers // {}) + {figma: {url: "https://mcp.figma.com/mcp"}})'
+        for ag_profile in "$HOME"/.t3/userdata/providers/antigravity/*/config; do
+          [[ -d "$ag_profile" ]] || continue
+          merge_json_figma_mcp "$ag_profile/mcp_config.json" \
+            '.mcpServers = ((.mcpServers // {}) + {figma: {url: "https://mcp.figma.com/mcp"}})'
+        done
+        ;;
+      opencode)
+        merge_json_figma_mcp "$HOME/.config/opencode/opencode.json" \
+          '.["$schema"] = (.["$schema"] // "https://opencode.ai/config.json") | .mcp = ((.mcp // {}) + {figma: {type: "remote", url: "https://mcp.figma.com/mcp", enabled: true, oauth: {}}})'
+        ;;
+      codex)
+        if command -v codex >/dev/null 2>&1; then
+          if ! grep -q '\[mcp_servers\.figma\]' "$HOME/.codex/config.toml" 2>/dev/null; then
+            run_cmd codex mcp add figma --url https://mcp.figma.com/mcp || log "Warning: codex mcp add figma failed"
+          else
+            log "OK (already configured): Figma MCP in ~/.codex/config.toml"
+          fi
+        fi
+        ;;
+      claude)
+        if command -v claude >/dev/null 2>&1; then
+          run_cmd claude mcp add --scope user --transport http figma https://mcp.figma.com/mcp || log "Note: claude mcp add figma skipped or already present"
+        fi
+        ;;
+    esac
+  done
 fi
 
 log "Done! Run ./scripts/doctor.sh to verify your setup across all providers."
