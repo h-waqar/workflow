@@ -1,0 +1,35 @@
+# Project Rules (`AGENTS.md`)
+
+> Drop this file into the root of any Next.js / React web project and customize the bracketed sections.
+
+## Stack & Commands
+- **Framework:** Next.js (App Router) + TypeScript (`strict: true`)
+- **Styling:** Tailwind CSS v4 (`@theme` tokens in `src/app/globals.css`)
+- **UI Primitives:** `shadcn/ui` (`src/components/ui/`) + `lucide-react`
+- **Motion:** `motion/react` (restrained micro-interactions and layout transitions)
+- **Package Manager:** `pnpm` (adjust if `npm` or `bun`)
+
+### Required Verification Commands
+```bash
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm build
+```
+
+## Architecture & Conventions
+- Prefer Server Components by default; add `"use client"` only when interactivity, hooks, or Motion animations require it.
+- Keep business logic out of React components; isolate data fetching and validation (`zod`) in `src/lib/` or server actions / API routes.
+- Never install duplicate UI component libraries when a `shadcn/ui` primitive already exists.
+
+## Frontend Design Direction
+- **Aesthetic:** `[e.g., Editorial Minimalist / Crisp Technical SaaS / Warm Tactile Studio]`
+- **Typography:** Display `[e.g., Geist / Plus Jakarta Sans / Instrument Serif]`, Body `[e.g., Geist / Satoshi]`, Mono `[JetBrains Mono]`
+- **Color System:** Neutral background/surface tokens + 1 primary brand accent `[#HEX]`. Avoid unrequested rainbow gradients or glassmorphism clutter.
+- **Density:** `[Spacious marketing / Balanced app / Dense dashboard]`
+- **QA Gate:** Verify desktop (`1440px`) and mobile (`390px`), keyboard focus rings, dark/light contrast (WCAG AA), and empty/loading/error states.
+
+## Git, Jira & Sentry Workflow
+- Branch format: `feat/PROJ-123-short-slug` or `fix/PROJ-123-short-slug`.
+- Reference Jira keys (`PROJ-123`) and Sentry issue IDs in PR descriptions.
+- Keep commits atomic and never commit `.env*` files or credentials.

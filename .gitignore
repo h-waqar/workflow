@@ -1,0 +1,31 @@
+# Secrets & credentials — NEVER commit to this public repository
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*credentials*
+*secret*
+auth.json
+mcp_config.json
+
+# Exported personal backups & encrypted archives
+backups/
+*.tar.gz
+*.tar.gz.gpg
+*.tar.gz.age
+*.gpg
+*.age
+
+# Personal / private CRM & client data (root-level only; templates/freelance-ops/ is tracked)
+/private/
+/freelance-ops/
+leads.csv
+pipeline.md
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*.bak
+node_modules/

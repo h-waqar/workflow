@@ -1,0 +1,28 @@
+{
+  "defaultThreadEnvMode": "worktree",
+  "worktreeSubmodules": "recursive",
+  "scripts": [
+    {
+      "name": "Setup Worktree",
+      "command": "pnpm install --frozen-lockfile",
+      "icon": "wrench",
+      "runOnWorktreeCreate": true
+    },
+    {
+      "name": "Dev Server",
+      "command": "pnpm dev",
+      "icon": "play",
+      "stopOnSettle": true
+    },
+    {
+      "name": "Verify (Typecheck + Lint + Test)",
+      "command": "pnpm typecheck && pnpm lint && pnpm test",
+      "icon": "check"
+    },
+    {
+      "name": "Production Build",
+      "command": "pnpm build",
+      "icon": "hammer"
+    }
+  ]
+}
